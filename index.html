@@ -108,6 +108,14 @@
     .s-short { background: rgba(247,193,100,.14); color: var(--gold); }
     .s-ex { background: rgba(154,166,204,.16); color: #C9D1EC; }
 
+    .ticket { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 16px; text-align: left;
+      border-radius: 18px; border: 1px dashed rgba(247,193,100,.55); background: rgba(247,193,100,.08); }
+    .ticket .t-ic { font-size: 30px; line-height: 1; }
+    .ticket b { display: block; font-size: 17px; font-weight: 800; color: var(--gold-2); }
+    .ticket span { display: block; font-size: 13px; color: #D9C9A3; margin-top: 3px; }
+    .ticket small { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(247,193,100,.2); }
+    .ticket.first { border-style: solid; box-shadow: 0 0 26px rgba(247,193,100,.35); animation: glow 2s ease-in-out infinite; }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 14px rgba(247,193,100,.25); } 50% { box-shadow: 0 0 30px rgba(247,193,100,.55); } }
     .msg { font-size: 14px; color: var(--danger); margin-top: 12px; min-height: 1em; text-align: center; }
     .warn-ic { width: 64px; height: 64px; border-radius: 50%; margin: 4px auto 12px; display: flex; align-items: center; justify-content: center;
       background: rgba(255,140,130,.12); color: var(--danger); }
@@ -180,6 +188,14 @@
         <div class="num"><b id="mCount">0</b>회 출석</div>
         <div style="margin-top:12px"><span class="state" id="mState"></span></div>
       </div>
+      <div class="ticket hidden" id="ticket">
+        <div class="t-ic">🎟</div>
+        <div class="t-body">
+          <b id="tMain"></b>
+          <span id="tSub"></span>
+          <small id="tPeriod" class="hidden"></small>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -243,7 +259,25 @@
     if (r.exempt) { st.className = 'state s-ex'; st.textContent = '이번 달은 필참 면제예요'; }
     else if (r.count >= r.required) { st.className = 'state s-done'; st.textContent = '이번 달 필참을 채웠어요'; }
     else { st.className = 'state s-short'; st.textContent = `필참까지 ${r.required - r.count}회 남았어요`; }
+    renderTicket(r.event, r.already);
     show('vDone');
+  }
+
+  /** 출석 이벤트 추첨권 (그달 3회차부터 1회당 1장) */
+  function renderTicket(ev, already) {
+    const box = $('ticket');
+    if (!ev) { box.classList.add('hidden'); return; }
+    if (ev.need > 0) {
+      $('tMain').textContent = `${ev.need}회 더 오면 이번 달 추첨권!`;
+      $('tSub').textContent = `${ev.monthLabel} 3회 참석부터 1회당 추첨권 1장`;
+    } else {
+      $('tMain').textContent = `추첨권 ${ev.monthTickets}장`;
+      $('tSub').textContent = ev.monthTickets === 1 && !already ? '이번 달 첫 추첨권 획득! 한 번 더 오면 +1!' : '한 번 더 오면 +1!';
+    }
+    $('tPeriod').classList.toggle('hidden', !ev.periodLabel);
+    if (ev.periodLabel) $('tPeriod').textContent = `${ev.periodLabel} 누적 추첨권 ${ev.periodTickets}장`;
+    box.classList.toggle('first', ev.monthTickets === 1 && ev.need === 0 && !already);
+    box.classList.remove('hidden');
   }
 
   async function init() {

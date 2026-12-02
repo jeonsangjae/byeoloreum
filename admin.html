@@ -260,6 +260,10 @@
             <div id="sNewbie"></div>
           </div>
           <div class="sec">
+            <h3><span>추첨권 <small id="sTicketSum"></small></span><span id="sTicketHead">장</span></h3>
+            <div id="sTicket"></div>
+          </div>
+          <div class="sec">
             <h3><span>오늘 체크인</span><span id="sTodayN"></span></h3>
             <div class="chips" id="sToday"></div>
           </div>
@@ -571,6 +575,14 @@
             return `<div class="row"><span>${esc(p.name)}<small>가입 ${esc(p.joined)}</small></span><span class="pill ${cls}">${pill}</span></div>`;
           }).join('')
         : '<div class="none">최근 가입한 신입이 없어요</div>';
+      const ev = s.event;
+      if (ev) {
+        $('sTicketSum').textContent = `${ev.label} · 총 ${ev.total}장 · ${ev.rows.length}명`;
+        $('sTicketHead').textContent = ev.periodLabel ? `이번 달 / ${ev.periodLabel}` : '장';
+        $('sTicket').innerHTML = ev.rows.length
+          ? ev.rows.map((p) => `<div class="row"><span>${esc(p.name)}<small>${esc(p.role)}</small></span><span class="pill p-wait">🎟 ${ev.periodLabel ? `${p.month} / ${p.period}` : p.month}장</span></div>`).join('')
+          : '<div class="none">아직 추첨권을 받은 사람이 없어요</div>';
+      }
       $('sWarn').innerHTML = s.warnings.length
         ? `<div class="warnbox"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span>오늘 같은 폰에서 여러 명이 체크인했어요: ${s.warnings.map((w) => esc(w.join(', '))).join(' / ')}</span></div>`
         : '';
@@ -596,7 +608,8 @@
     $('selfMsg').textContent = '';
     try {
       const r = await call('apiStaffCheckin', cred.name, cred.pin, deviceId());
-      const tail = r.exempt ? '이번 달 면제' : `${r.monthLabel} ${r.count}회`;
+      let tail = r.exempt ? '이번 달 면제' : `${r.monthLabel} ${r.count}회`;
+      if (r.event && r.event.monthTickets > 0) tail += ` · 🎟 ${r.event.monthTickets}장`;
       setSelfDone(`${r.already ? '이미 체크인했어요' : '체크인 완료'} · ${tail}`);
       setCount(r.todayCount);
     } catch (e) {
